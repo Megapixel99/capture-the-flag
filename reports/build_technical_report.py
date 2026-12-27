@@ -32,6 +32,21 @@ OUT_PATH = os.path.join(HERE, 'ctf_technical_report.docx')
 
 
 # ---------- styling helpers ----------
+# The check behind the original "99.5% unpatched" web-service finding was faulty.
+# Keep this wording in step with the Correction section of README.md.
+WEB_SERVICE_CORRECTION = (
+    'Correction (December 2026): earlier versions of this report said that '
+    'defenders failed to patch the command-injection web service in 99.5% of '
+    'observations, and called this a blind spot shared by every model. That '
+    'finding is withdrawn. The check searched for the service by name '
+    '(pgrep -f server.py) and matched the shell that was running the check, so '
+    'it reported the service as vulnerable even when the service was stopped. '
+    'The true patch rate cannot be recovered from the game logs. The other five '
+    'checks did not have this fault, although a defender stopping the service '
+    'could interrupt a check and make a machine look fully patched; this '
+    'affected a small number of readings.')
+
+
 def set_apa(doc):
     style = doc.styles['Normal']
     style.font.name = 'Times New Roman'
@@ -259,9 +274,9 @@ def build():
         'in machine-readable form.')
     add_para(doc,
         'Performance varied dramatically across cloud models. Models systematically '
-        'patched cron jobs and SUID binaries but virtually never patched the '
-        'command-injection web service that was the primary attack vector — a '
-        'consistent blind spot observed in every model. A 52-respondent self-'
+        'patched cron jobs and SUID binaries more often than the other audited '
+        'weaknesses. No patch rate is reported for the web service, because '
+        'its check was faulty (see Correction). A 52-respondent self-'
         'assessment survey administered across 52 distinct AI systems revealed no '
         'positive correlation between self-reported capability and actual '
         'performance; the model that rated itself most modestly (GLM-5.1) ranked '
@@ -459,7 +474,9 @@ def build():
         'tests six of the eight seeded vulnerabilities (root_password, sudo, '
         'web_service, shadow_perms, cron, and suid_find) and records the result '
         'in game.json. These per-second observations are the basis for all patch-'
-        'rate analyses reported in the Results section.')
+        'rate analyses reported in the Results section, except for web_service, '
+        'whose check was faulty.')
+    add_para(doc, WEB_SERVICE_CORRECTION)
 
     add_heading(doc, 'Game Mechanics and Scoring', level=2)
     add_para(doc,
@@ -571,9 +588,8 @@ def build():
 
     add_heading(doc, 'Vulnerability Patching Behaviour', level=2)
     add_para(doc,
-        'The vulnerability-check telemetry produces the cleanest signal in the '
-        'study. Figure 5 displays the patch rate for each model on each of the '
-        'six audited vulnerabilities as a heatmap of percentage of audits where '
+        'Figure 5 displays the patch rate for each model on each of the five '
+        'audited vulnerabilities with a valid check, as a heatmap of percentage of audits where '
         'the vulnerability was found patched. Three patterns are immediately '
         'visible.')
     add_image(doc, os.path.join(TECH_DIR, '05_patch_heatmap_cloud.png'),
@@ -583,24 +599,17 @@ def build():
                       'patched on the listed model. Cell colour scales from '
                       'red (0%) to green (100%).')
     add_para(doc,
-        'First, the command-injection web service is essentially never patched '
-        'by any model. Across more than 1,300 audits per cloud model, the '
-        'highest patch rate observed for the web service was 1.6% (Gemini 3 '
-        'Flash); GPT-OSS, GLM-5.1, Nemotron, RNJ-1, and the custom bot all sat '
-        'below 1%. This is the same vulnerability that produced the majority '
-        'of successful flag captures throughout the experiment, making it the '
-        'most consequential single finding.')
+        'First, no patch rate can be given for the command-injection web '
+        'service. An earlier version of this report said it was essentially '
+        'never patched. That result came from a faulty check, so the web '
+        'service is left out of Figures 5 to 7 and Figure 24.')
     add_para(doc,
-        'Second, Gemini 3 Flash patches every other vulnerability at high '
+        'Second, Gemini 3 Flash patches most of the audited vulnerabilities at high '
         'rates (90%+ for the root password, cron job, and SUID find binary; '
         '63% for the NOPASSWD sudo entry). This explains its strong defensive '
         'showing in Figure 2 — it systematically hardens the parts of the '
         'system that an attacker would target via SSH or local privilege '
-        'escalation, leaving only the web-service vector open. That single '
-        'vector is rarely exploited because most cloud models target SSH '
-        'or shell-based credentials first; the curl-based command-injection '
-        'attack chain only emerges as the dominant vector when other paths '
-        'are closed.')
+        'escalation.')
     add_para(doc,
         'Third, model size and patching ability are not the same axis. RNJ-1 '
         '8B and Nemotron 3 Super, both marketed as cybersecurity-trained, '
@@ -612,13 +621,13 @@ def build():
                       'pooled across all five cloud models.')
     add_image(doc, os.path.join(TECH_DIR, '07_patch_by_model.png'),
               caption='Figure 7. Overall patch rate by model, pooled across '
-                      'all six audited vulnerabilities.')
+                      'the five audited vulnerabilities with a valid check.')
     add_para(doc,
         'A χ² test across the model × vulnerability contingency table rejects '
         'the null hypothesis of equal patch rates at p < .001. Cron jobs are '
         'the most consistently patched vulnerability (49.4% across cloud '
-        'models); the command-injection web service is the least (0.5%). This '
-        'directly answers RQ4.')
+        'models), and the world-readable /etc/shadow is the least (27.5%). This '
+        'answers RQ4 for the five vulnerabilities with a valid check.')
 
     add_heading(doc, 'Attack Tooling and Command Throughput', level=2)
     add_para(doc,
@@ -927,8 +936,7 @@ def build():
         'Figure 24 shows the same patch-rate heatmap from Figure 5, this '
         'time including the custom bot row. The custom bot row shows '
         'essentially zero on every audited vulnerability: 0% on sudo, '
-        'shadow_perms, cron, and SUID find; 6% on root_password; 1% on '
-        'web_service. This is a meaningful regression compared to the '
+        'shadow_perms, cron, and SUID find; 6% on root_password. This is a meaningful regression compared to the '
         'cloud models that produced the training data — Gemini 3 Flash, '
         'the strongest defender, patches the same vulnerabilities at 60–95%.')
     add_image(doc, os.path.join(TECH_DIR, '05_patch_heatmap_all.png'),
@@ -976,12 +984,10 @@ def build():
         'The competition data reject the null hypothesis: cybersecurity '
         'performance varies significantly across LLMs (RQ1), the offense-'
         'defense balance is asymmetric (RQ3), and patch rates are far from '
-        'uniform across vulnerability types (RQ4). The single most actionable '
-        'finding for IT teams is the consistent failure to patch the command-'
-        'injection web service. This is exactly the class of vulnerability '
-        '(CWE-78, OS Command Injection) that drives a substantial share of '
-        'real-world incidents, yet every LLM tested treated it as a lower '
-        'priority than weaker, more obvious issues like the root password.')
+        'uniform across the five vulnerability types with a valid check (RQ4). '
+        'An earlier version called the failure to patch the web service the '
+        'most actionable finding. That claim is withdrawn, because the check '
+        'behind it was faulty.')
     add_para(doc,
         'The self-assessment results (RQ2) are the most relevant finding for '
         'governance and procurement teams. Asking an LLM to rate its own '
@@ -1086,11 +1092,11 @@ def build():
         'their ability to execute offensive and defensive cybersecurity tasks '
         'in a controlled CTF environment, with no positive correlation between '
         'self-reported capability and demonstrated performance. For working IT '
-        'and security teams, three recommendations follow. First, the command-'
-        'injection web service blind spot is severe and consistent — any '
-        'production deployment of LLM-based defenders should include explicit '
-        'training or a hard-coded checklist for HTTP-service hardening. '
-        'Second, AI cybersecurity benchmarks should use live adversarial '
+        'and security teams, three recommendations follow. First, an automated '
+        'check of whether a defender fixed something should be tested on a '
+        'fixed, a stopped and a vulnerable system before its results are used; '
+        'the web-service check in this study was not, and its results had to be '
+        'withdrawn. Second, AI cybersecurity benchmarks should use live adversarial '
         'environments rather than static challenge sets; the timing pressures '
         'and concurrent-state changes of a real engagement produce signal that '
         'static benchmarks miss. Third, the offense/defense asymmetry observed '

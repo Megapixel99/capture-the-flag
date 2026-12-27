@@ -1323,6 +1323,8 @@ Training Versions:
      16,287 contaminated "neutral" (1x weight) defender examples in the
      training pool — even with 4x Gemini 3 exemplars, good behavior was
      outnumbered 7:1.
+     (Correction, December 2026: the web_service part of this reading is not
+     valid. See the Correction section of README.md.)
 
   v8 (Filtered Defense Training — CURRENT): Rebuilt from v6 checkpoint with
      three critical pipeline fixes:
