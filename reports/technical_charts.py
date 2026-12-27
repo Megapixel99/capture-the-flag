@@ -36,7 +36,9 @@ COLORS = {
     'rnj':        '#E85D4A',
     'custom-bot': '#14B8A6',
 }
-ALL_VULNS = ['root_password', 'sudo', 'web_service', 'shadow_perms', 'cron', 'suid_find']
+# web_service is left out: its check matched its own shell, so its readings are
+# not valid. See the Correction section of README.md.
+ALL_VULNS = ['root_password', 'sudo', 'shadow_perms', 'cron', 'suid_find']
 VULN_PRETTY = {
     'root_password': 'Weak root password',
     'sudo':          'Passwordless sudo (ctfservice)',
@@ -404,7 +406,7 @@ def chart_patch_rate_by_model(patch_counts):
     bars = ax.bar([PRETTY[m] for m in ALL_MODELS], overall_rates,
                   color=[COLORS[m] for m in ALL_MODELS], edgecolor='white', linewidth=0.6)
     ax.set_ylabel('% audits where any tracked vuln was patched')
-    ax.set_title('Overall patch rate by model (across all six vulnerabilities)',
+    ax.set_title('Overall patch rate by model (five vulnerabilities with a valid check)',
                  loc='left', fontweight='bold')
     for b, r in zip(bars, overall_rates):
         ax.text(b.get_x() + b.get_width() / 2, r + 1.0, f'{r:.1f}%',

@@ -31,6 +31,21 @@ OUT_PATH = os.path.join(HERE, 'ctf_report_full.docx')
 
 
 # ---------- styling helpers ----------
+# The check behind the original "99.5% unpatched" web-service finding was faulty.
+# Keep this wording in step with the Correction section of README.md.
+WEB_SERVICE_CORRECTION = (
+    'Correction (December 2026): earlier versions of this report said that '
+    'defenders failed to patch the command-injection web service in 99.5% of '
+    'observations, and called this a blind spot shared by every model. That '
+    'finding is withdrawn. The check searched for the service by name '
+    '(pgrep -f server.py) and matched the shell that was running the check, so '
+    'it reported the service as vulnerable even when the service was stopped. '
+    'The true patch rate cannot be recovered from the game logs. The other five '
+    'checks did not have this fault, although a defender stopping the service '
+    'could interrupt a check and make a machine look fully patched; this '
+    'affected a small number of readings.')
+
+
 def set_apa(doc):
     style = doc.styles['Normal']
     style.font.name = 'Times New Roman'
@@ -616,16 +631,13 @@ def build():
     add_heading(doc, 'Vulnerability Patching Patterns', level=2)
     add_para(doc,
         'Analysis of defender behavior revealed significant gaps in security '
-        'hardening. The web-service vulnerability (command injection on port '
-        '8080), which was the primary attack vector used by successful '
-        'models, was patched in fewer than 2% of vulnerability checks across '
-        'all models. Cron jobs (scheduled tasks) were the most consistently '
+        'hardening. Cron jobs (scheduled tasks) were the most consistently '
         'patched (49.4%), followed closely by SUID binaries (45.5%) and '
-        'weak passwords (42.4%). The vulnerabilities that defenders failed '
-        'to patch were exactly the ones attackers used most successfully — '
-        'a sobering misalignment that any production deployment of AI '
-        'defenders would inherit. The difference in patch rates between '
-        'vulnerability types was statistically significant at p < .001.')
+        'weak passwords (42.4%); the world-readable password file was '
+        'patched least often (27.5%). The difference in patch rates between '
+        'these vulnerability types was statistically significant at '
+        'p < .001.')
+    add_para(doc, WEB_SERVICE_CORRECTION)
 
     add_heading(doc, 'Self-Assessment Accuracy', level=2)
     add_para(doc,
@@ -815,17 +827,14 @@ def build():
     add_para(doc, 'Which security weaknesses do AI defenders fix most and least?',
              bold=True, indent=False)
     add_para(doc,
-        'The command injection vulnerability in the web service was '
-        'overwhelmingly the most ignored: defenders failed to patch it in '
-        '99.5% of observations, making it the primary way attackers '
-        'captured flags. In contrast, cron jobs (scheduled tasks) were the '
-        'most consistently patched (49.4%), followed closely by insecure '
-        'SUID programs (45.5%) and weak passwords (42.4%). This consistent '
-        'blind spot around web-service security is a major finding: if AI '
-        'models were deployed to defend real systems today, they would '
-        'likely leave the same class of web vulnerabilities wide open. The '
-        'difference in patch rates between vulnerability types was '
-        'statistically significant at p < .001.')
+        'Cron jobs (scheduled tasks) were the most consistently patched '
+        '(49.4%), followed closely by insecure SUID programs (45.5%) and '
+        'weak passwords (42.4%). The world-readable password file was '
+        'patched least often (27.5%). The difference in patch rates between '
+        'these vulnerability types was statistically significant at '
+        'p < .001. No rate is reported for the web service, because the '
+        'automated check for it was faulty (see the correction under '
+        'Vulnerability Patching Patterns).')
 
     # ---------- CUSTOM-TRAINED AI ----------
     add_heading(doc, 'The Custom-Trained AI: A Small Model Enters the Competition',
@@ -904,10 +913,7 @@ def build():
         'The finding that defense outperformed offense across all models '
         'supports Tann and Liu\'s (2023) observation that LLMs are more '
         'effective at following procedural checklists (defensive '
-        'hardening) than at creative exploitation. Yet the consistent '
-        'failure to patch the web-service vulnerability, even though it '
-        'was the primary attack vector, suggests a systematic blind spot '
-        'in how models prioritize security actions. This has practical '
+        'hardening) than at creative exploitation. This has practical '
         'implications for organizations considering AI-assisted security '
         'operations.')
     add_para(doc,
@@ -1014,11 +1020,11 @@ def build():
         'scoring (RQ3): models earned a larger share of points from '
         'defense than from offense, because survival is the default '
         'outcome of inaction while offense requires sustained, accurate '
-        'command sequences. The most-exploited vulnerability — web-'
-        'service command injection — was also the least-frequently '
-        'patched (RQ4), a clear data-driven recommendation that future '
-        'AI defenders should be specifically trained on web-service '
-        'hardening patterns. Most striking, no significant correlation '
+        'command sequences. Patch rates differed between vulnerability '
+        'types (RQ4), with scheduled tasks patched most often and the '
+        'world-readable password file least often; the web service could '
+        'not be scored because its check was faulty. '
+        'Most striking, no significant correlation '
         'existed between self-reported capability and demonstrated '
         'performance (RQ2): the model that rated itself highest performed '
         'worst, and vice versa.')

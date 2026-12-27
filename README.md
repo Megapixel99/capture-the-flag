@@ -18,6 +18,26 @@ The project supports two parallel research tracks:
    game replays, iteratively improved through self-play and a defense-focused
    training loop, then quantized to Q4_K_M and served locally via Ollama.
 
+## Correction (December 2026)
+
+Earlier versions of the reports in this repository said that defenders failed to
+patch the vulnerable web service in 99.5% of observations, and described this as a
+blind spot shared by every model. **That finding is withdrawn.**
+
+The check searched for the service by name with `pgrep -f server.py`. The engine runs
+its checks through `bash -c`, so the search also matched the shell running the check,
+and it reported the service as vulnerable even when the service was stopped. The same
+mistake meant the mid-game "restart the web service" event did not restart it. The true
+patch rate cannot be recovered from the game logs.
+
+The other five checks did not have this fault. A defender running `pkill -f server.py`
+could interrupt a check and make a machine look fully patched, which affected a small
+number of readings. Scores do not use these checks.
+
+**The check itself is not fixed on this branch yet**, so don't rely on `web_service`
+results from new games. The full account is in
+[this write-up](https://sethwheeler.dev/blog/self-matching-check/).
+
 ## Quick start
 
 ```bash
